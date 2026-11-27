@@ -7,14 +7,47 @@
 <meta name="robots" content="noindex">
 <script>
   /* ============================================================
-     THE JUGAADI TECH — DYNAMIC QR LANDING PAGE
+     THE JUGAADI TECH — DYNAMIC QR LANDING PAGE (v2, app-first)
      To point every printed QR code at a NEW video, change ONLY
      the address between the quotes on the next line, then save.
+     The page first tries to open the video in the YouTube APP
+     (where people are already signed in, so subscribing is one
+     tap). If the app does not take over within ~1.6 seconds, it
+     falls back to the normal YouTube website link.
      ============================================================ */
   var LATEST_VIDEO = "https://www.youtube.com/watch?v=sZvsbH2rJ20";
-  window.location.replace(LATEST_VIDEO);
+
+  var VIDEO_ID = "";
+  var m = LATEST_VIDEO.match(/[?&]v=([\w-]{6,})/);
+  if (m) VIDEO_ID = m[1];
+
+  function openYouTube() {
+    var ua = navigator.userAgent || "";
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua);
+    if (!VIDEO_ID || (!isAndroid && !isIOS)) {
+      window.location.replace(LATEST_VIDEO);
+      return;
+    }
+    var fallback = setTimeout(function () {
+      window.location.replace(LATEST_VIDEO);
+    }, 1600);
+    function cancelFallback() { clearTimeout(fallback); }
+    window.addEventListener("pagehide", cancelFallback);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) cancelFallback();
+    });
+    if (isAndroid) {
+      window.location.href =
+        "intent://www.youtube.com/watch?v=" + VIDEO_ID +
+        "#Intent;scheme=https;package=com.google.android.youtube;" +
+        "S.browser_fallback_url=" + encodeURIComponent(LATEST_VIDEO) + ";end";
+    } else {
+      window.location.href = "youtube://watch?v=" + VIDEO_ID;
+    }
+  }
+  window.addEventListener("load", openYouTube);
 </script>
-<meta http-equiv="refresh" content="0; url=https://www.youtube.com/watch?v=sZvsbH2rJ20">
 <style>
   body { margin:0; min-height:100vh; background:#102060; color:#fff;
          font-family: Arial, Helvetica, sans-serif; display:flex;
@@ -23,14 +56,14 @@
   img { width:140px; height:140px; }
   h1 { font-size:22px; margin:18px 0 6px 0; }
   p { color:#b9c4de; margin:0 0 22px 0; }
-  a.btn { background:#FF8A20; color:#102060; font-weight:bold; text-decoration:none;
+  a.btn { background:#FF0000; color:#fff; font-weight:bold; text-decoration:none;
           padding:14px 26px; border-radius:10px; font-size:17px; }
 </style>
 </head>
 <body>
   <img src="logo.png" alt="The Jugaadi Tech">
-  <h1>Opening the latest video…</h1>
+  <h1>Opening YouTube…</h1>
   <p>The Jugaadi Tech — where jugaad meets technology</p>
-  <a class="btn" href="https://www.youtube.com/watch?v=sZvsbH2rJ20">Tap here if it doesn't open automatically</a>
+  <a class="btn" href="https://www.youtube.com/watch?v=sZvsbH2rJ20">▶ Watch on YouTube</a>
 </body>
 </html>
